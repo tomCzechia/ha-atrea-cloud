@@ -1,0 +1,61 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Atrea Cloud",
+        "description": "Stejné přihlášení jako na control.atrea.eu.",
+        "data": {
+          "username": "Uživatelské jméno",
+          "password": "Heslo"
+        }
+      },
+      "unit": {
+        "title": "Atrea Cloud",
+        "data": {
+          "unit": "Jednotka"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Atrea Cloud",
+        "description": "Heslo přestalo platit, zadej nové.",
+        "data": {
+          "password": "Heslo"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Portál odmítl jméno nebo heslo.",
+      "cannot_connect": "Portál Atrea neodpovídá.",
+      "no_units": "V účtu není žádná jednotka."
+    },
+    "abort": {
+      "already_configured": "Jednotka už je přidaná.",
+      "reauth_successful": "Heslo je změněné."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_temperature": {
+        "name": "Venkovní teplota"
+      },
+      "indoor_temperature": {
+        "name": "Vnitřní teplota"
+      },
+      "inlet_temperature": {
+        "name": "Teplota přívodu"
+      },
+      "required_temperature": {
+        "name": "Požadovaná teplota"
+      },
+      "power": {
+        "name": "Výkon"
+      },
+      "mode": {
+        "name": "Režim"
+      },
+      "unit_time": {
+        "name": "Čas jednotky"
+      }
+    }
+  }
+}

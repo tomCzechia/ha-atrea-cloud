@@ -1,1 +1,16 @@
-# ha-atrea-cloud
+# Atrea Cloud (RD5) pro Home Assistant
+
+Neoficiální rozšíření, které čte stav větrací jednotky Atrea s regulací RD5
+(včetně bytového SMART boxu) přes portál `control.atrea.eu`.
+
+- Verze 0.1 pouze čte. Nic na jednotce nepřepíná.
+- Přihlašuje se stejným účtem jako portál Atrea. Heslo zůstává v Home Assistantu.
+- Není to produkt firmy ATREA. Změna portálu může rozšíření rozbít.
+
+## Instalace
+
+HACS → ⋮ → Vlastní repozitáře → vložit adresu tohoto repozitáře, typ *Integrace*.
+Po stažení restartovat Home Assistant a přidat integraci **Atrea Cloud**.
+
+Popis protokolu vychází z dokumentace projektu
+[luk4s/atrea_control](https://github.com/luk4s/atrea_control).

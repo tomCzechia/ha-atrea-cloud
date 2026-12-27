@@ -1,0 +1,61 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Atrea Cloud",
+        "description": "The same login as on control.atrea.eu.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "unit": {
+        "title": "Atrea Cloud",
+        "data": {
+          "unit": "Unit"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Atrea Cloud",
+        "description": "The password is no longer valid, enter a new one.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The portal rejected the username or password.",
+      "cannot_connect": "The Atrea portal does not respond.",
+      "no_units": "There is no unit in the account."
+    },
+    "abort": {
+      "already_configured": "The unit is already added.",
+      "reauth_successful": "The password was changed."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "indoor_temperature": {
+        "name": "Indoor temperature"
+      },
+      "inlet_temperature": {
+        "name": "Supply temperature"
+      },
+      "required_temperature": {
+        "name": "Target temperature"
+      },
+      "power": {
+        "name": "Power"
+      },
+      "mode": {
+        "name": "Mode"
+      },
+      "unit_time": {
+        "name": "Unit time"
+      }
+    }
+  }
+}

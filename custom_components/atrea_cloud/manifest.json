@@ -1,0 +1,10 @@
+{
+  "domain": "atrea_cloud",
+  "name": "Atrea Cloud",
+  "codeowners": [],
+  "config_flow": true,
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "0.1.0"
+}
