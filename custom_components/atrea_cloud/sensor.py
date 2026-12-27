@@ -11,13 +11,11 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import LayoutItem
-from .const import DOMAIN
 from .coordinator import AtreaConfigEntry, AtreaCoordinator
+from .entity import AtreaEntity
 
 PARALLEL_UPDATES = 0
 
@@ -69,25 +67,7 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-class AtreaEntity(CoordinatorEntity[AtreaCoordinator], SensorEntity):
-    """Společný základ."""
-
-    _attr_has_entity_name = True
-
-    def __init__(self, coordinator: AtreaCoordinator, key: str) -> None:
-        super().__init__(coordinator)
-        self._attr_translation_key = key
-        self._attr_unique_id = f"{coordinator.ident}_{key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, coordinator.ident)},
-            name="Rekuperace",
-            manufacturer="ATREA",
-            model="RD5",
-            entry_type=DeviceEntryType.SERVICE,
-        )
-
-
-class AtreaTemperature(AtreaEntity):
+class AtreaTemperature(AtreaEntity, SensorEntity):
     """Teplota v desetinách stupně."""
 
     _attr_device_class = SensorDeviceClass.TEMPERATURE
@@ -108,7 +88,7 @@ class AtreaTemperature(AtreaEntity):
         return (raw - 65536 if raw > 32767 else raw) / 10
 
 
-class AtreaPower(AtreaEntity):
+class AtreaPower(AtreaEntity, SensorEntity):
     """Aktuální výkon větrání."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
@@ -126,7 +106,7 @@ class AtreaPower(AtreaEntity):
         return self.coordinator.data.registers.get(self._register)
 
 
-class AtreaMode(AtreaEntity):
+class AtreaMode(AtreaEntity, SensorEntity):
     """Aktuální režim."""
 
     def __init__(self, coordinator, item: LayoutItem) -> None:
@@ -150,7 +130,7 @@ class AtreaMode(AtreaEntity):
         return None if value is None else self._label("Mode", value)
 
 
-class AtreaStamp(AtreaEntity):
+class AtreaStamp(AtreaEntity, SensorEntity):
     """Čas dat podle hodin jednotky."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC

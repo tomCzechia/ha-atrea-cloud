@@ -6,6 +6,13 @@ DOMAIN = "atrea_cloud"
 CONF_UNIT = "unit"
 BASE_URL = "https://control.atrea.eu/"
 DEFAULT_VERSION = "003001022"
+# Přednastavené výkony v procentech. Dají se změnit v nastavení integrace.
+PRESETS = {"low": 25, "standard": 50, "high": 75}
+# Nejnižší výkon, který regulace při přímém řízení přijímá (0 je vypnuto).
+MIN_POWER = 12
+# Jak dlouho čekat, než jednotka zapsanou hodnotu potvrdí.
+CONFIRM_WAIT = 40
+CONFIRM_POLL = 4
 SCAN_INTERVAL = timedelta(minutes=3)
 # Jak dlouho čekat, než portál naváže spojení s jednotkou.
 SESSION_WAIT = 90

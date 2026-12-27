@@ -56,6 +56,37 @@
       "unit_time": {
         "name": "Čas jednotky"
       }
+    },
+    "select": {
+      "preset": {
+        "name": "Větrání",
+        "state": {
+          "low": "Nízké",
+          "standard": "Standardní",
+          "high": "Intenzivní"
+        }
+      }
+    },
+    "number": {
+      "power_target": {
+        "name": "Nastavený výkon"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Větrání",
+        "description": "Kolik procent výkonu znamená které větrání.",
+        "data": {
+          "low": "Nízké",
+          "standard": "Standardní",
+          "high": "Intenzivní"
+        }
+      }
+    },
+    "error": {
+      "order": "Výkony musí jít od nejnižšího po nejvyšší."
     }
   }
 }

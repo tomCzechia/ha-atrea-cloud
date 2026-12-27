@@ -8,10 +8,18 @@ from typing import Any
 from aiohttp import DummyCookieJar
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -21,7 +29,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import AtreaAuthError, AtreaClient, AtreaError, AtreaUnit
-from .const import CONF_UNIT, DOMAIN
+from .const import CONF_UNIT, DOMAIN, MIN_POWER, PRESETS
 
 PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
@@ -34,6 +42,12 @@ class AtreaConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._login: dict[str, str] = {}
         self._units: list[AtreaUnit] = []
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> AtreaOptionsFlow:
+        """Nastavení výkonů."""
+        return AtreaOptionsFlow()
 
     async def _check(self, username: str, password: str) -> dict[str, str]:
         client = AtreaClient(
@@ -128,5 +142,33 @@ class AtreaConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=vol.Schema({vol.Required(CONF_PASSWORD): PASSWORD}),
+            errors=errors,
+        )
+
+
+class AtreaOptionsFlow(OptionsFlowWithReload):
+    """Kolik procent znamená které větrání."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Tři výkony, každý jiný."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            values = {key: int(user_input[key]) for key in PRESETS}
+            if values["low"] < values["standard"] < values["high"]:
+                return self.async_create_entry(data=values)
+            errors["base"] = "order"
+        power = NumberSelector(
+            NumberSelectorConfig(
+                min=MIN_POWER, max=100, step=1, unit_of_measurement="%"
+            )
+        )
+        current = user_input or {**PRESETS, **self.config_entry.options}
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {vol.Required(k, default=current[k]): power for k in PRESETS}
+            ),
             errors=errors,
         )

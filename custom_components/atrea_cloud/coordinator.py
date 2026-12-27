@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .api import AtreaAuthError, AtreaClient, AtreaData, AtreaError, AtreaLayout
-from .api import AtreaSessionError
-from .const import CONF_UNIT, DOMAIN, SCAN_INTERVAL, STALE_AFTER
+from .api import AtreaSessionError, PowerControl, find_power_control
+from .const import CONF_UNIT, CONFIRM_POLL, CONFIRM_WAIT, DOMAIN, MIN_POWER
+from .const import SCAN_INTERVAL, STALE_AFTER
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,6 +40,7 @@ class AtreaCoordinator(DataUpdateCoordinator[AtreaData]):
         self.client = client
         self.ident: str = entry.data[CONF_UNIT]
         self.layout: AtreaLayout | None = None
+        self._lock = asyncio.Lock()
         self._stamp: str | None = None
         self._moved: datetime | None = None
 
@@ -48,13 +51,53 @@ class AtreaCoordinator(DataUpdateCoordinator[AtreaData]):
             self.layout = await self.client.async_layout(self.ident)
         return await self.client.async_data(self.ident)
 
+    @property
+    def power_control(self) -> PowerControl | None:
+        """Jak zapsat výkon, pokud to jednotka umí."""
+        if self.layout is None or self.data is None:
+            return None
+        return find_power_control(self.layout, self.data.registers)
+
+    async def async_set_power(self, value: int) -> None:
+        """Zapsat výkon jednou a počkat, až ho jednotka potvrdí."""
+        if not MIN_POWER <= value <= 100:
+            raise HomeAssistantError(f"Výkon musí být {MIN_POWER} až 100 %")
+        async with self._lock:
+            try:
+                data = await self._read_fresh()
+                control = find_power_control(self.layout, data.registers)
+                if control is None:
+                    raise HomeAssistantError("Tahle jednotka zápis výkonu nepodporuje")
+                values = {control.target: value}
+                # Týdenní program se jen dočasně přebije, stejně jako na portálu.
+                if data.registers[control.schedule] == 1:
+                    values[control.schedule] = 2
+                await self.client.async_write(self.ident, values)
+                for _ in range(CONFIRM_WAIT // CONFIRM_POLL):
+                    await asyncio.sleep(CONFIRM_POLL)
+                    data = await self.client.async_data(self.ident)
+                    if data.registers.get(control.target) == value:
+                        self.async_set_updated_data(data)
+                        return
+            except AtreaError as err:
+                raise HomeAssistantError(
+                    f"Nevím, jestli jednotka výkon změnila: {err}"
+                ) from err
+        self.async_set_updated_data(data)
+        raise HomeAssistantError("Jednotka změnu výkonu nepotvrdila")
+
+    async def _read_fresh(self) -> AtreaData:
+        """Přečíst hodnoty, při vypršení relace ji jednou obnovit."""
+        try:
+            return await self._read()
+        except AtreaSessionError:
+            self.client.drop_session()
+            return await self._read()
+
     async def _async_update_data(self) -> AtreaData:
         try:
-            try:
-                data = await self._read()
-            except AtreaSessionError:
-                self.client.drop_session()
-                data = await self._read()
+            async with self._lock:
+                data = await self._read_fresh()
         except AtreaAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except AtreaError as err:

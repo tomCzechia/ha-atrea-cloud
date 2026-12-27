@@ -1,4 +1,4 @@
-"""Klient portálu control.atrea.eu (RD5). Pouze čtení."""
+"""Klient portálu control.atrea.eu (RD5)."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from urllib.parse import unquote
 from xml.etree import ElementTree as ET
 
 import aiohttp
+from yarl import URL
 
 from .const import BASE_URL, DEFAULT_VERSION, SESSION_WAIT
 
@@ -72,6 +73,33 @@ class AtreaData:
 
     timestamp: str
     registers: dict[str, int]
+
+
+@dataclass(slots=True, frozen=True)
+class PowerControl:
+    """Registry pro zápis výkonu, jak je popisuje sama jednotka."""
+
+    target: str
+    schedule: str
+
+
+def find_power_control(
+    layout: AtreaLayout, registers: dict[str, int]
+) -> PowerControl | None:
+    """Povolit zápis jen u známého tvaru povelu a přímého řízení výkonu."""
+    item = layout.find("$currentPower")
+    if item is None or registers.get("H10510") != 0:
+        return None
+    found = re.search(
+        r"send2Unit\(getUrlPar\('(H\d{5})',val\)\+\(values\.(H\d{5})==1\?"
+        r"'&'\+getUrlPar\('(H\d{5})',2\):''\)\);",
+        re.sub(r"\s+", "", item.change),
+    )
+    if not found or found[2] != found[3]:
+        return None
+    if found[1] not in registers or found[2] not in registers:
+        return None
+    return PowerControl(found[1], found[2])
 
 
 def parse_xml(body: str) -> ET.Element:
@@ -167,11 +195,11 @@ class AtreaClient:
         """Zapomenout relaci, příště se naváže nová."""
         self._sid = None
 
-    async def _call(self, method: str, path: str, **kwargs: Any) -> str:
+    async def _call(self, method: str, path: str | URL, **kwargs: Any) -> str:
         try:
             async with self._http.request(
                 method,
-                self._base + path,
+                path if isinstance(path, URL) else self._base + path,
                 timeout=TIMEOUT,
                 allow_redirects=False,
                 **kwargs,
@@ -323,6 +351,24 @@ class AtreaClient:
             },
         )
         return parse_xml(body)
+
+    async def async_write(self, ident: str, values: dict[str, int]) -> None:
+        """Zapsat registry jedním požadavkem. Nikdy se sám neopakuje."""
+        if self._sid is None:
+            raise AtreaSessionError("Relace s jednotkou není navázaná")
+        commands = "&".join(f"{name}{value:05d}" for name, value in values.items())
+        url = URL(self._base + "comm/sw/unit.php").with_query(
+            {
+                "_user": self._user,
+                "_unit": ident,
+                "auth": self._sid,
+                "ver": self._version,
+                "_t": "config/xml.cgi",
+                "_w": "1",
+            }
+        )
+        # Povel je jen název parametru bez rovnítka, stejně ho posílá portál.
+        await self._call("GET", URL(f"{url}&{commands}", encoded=True))
 
     async def async_layout(self, ident: str) -> AtreaLayout:
         """Popis obrazovky. Texty jsou navíc, bez nich se obejdeme."""

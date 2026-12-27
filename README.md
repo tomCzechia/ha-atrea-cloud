@@ -1,9 +1,10 @@
 # Atrea Cloud (RD5) pro Home Assistant
 
-Neoficiální rozšíření, které čte stav větrací jednotky Atrea s regulací RD5
+Neoficiální rozšíření, které čte stav a přepíná výkon větrací jednotky Atrea s regulací RD5
 (včetně bytového SMART boxu) přes portál `control.atrea.eu`.
 
-- Verze 0.1 pouze čte. Nic na jednotce nepřepíná.
+- Přepíná jen výkon větrání (nízké, standardní, intenzivní nebo procenta).
+  Vytápění, servisní parametry ani týdenní program nemění.
 - Přihlašuje se stejným účtem jako portál Atrea. Heslo zůstává v Home Assistantu.
 - Není to produkt firmy ATREA. Změna portálu může rozšíření rozbít.
 

@@ -56,6 +56,37 @@
       "unit_time": {
         "name": "Unit time"
       }
+    },
+    "select": {
+      "preset": {
+        "name": "Ventilation",
+        "state": {
+          "low": "Low",
+          "standard": "Standard",
+          "high": "High"
+        }
+      }
+    },
+    "number": {
+      "power_target": {
+        "name": "Target power"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ventilation",
+        "description": "Power for each ventilation level.",
+        "data": {
+          "low": "Low",
+          "standard": "Standard",
+          "high": "High"
+        }
+      }
+    },
+    "error": {
+      "order": "The levels must go from lowest to highest."
     }
   }
 }
