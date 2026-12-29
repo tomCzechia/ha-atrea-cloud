@@ -18,3 +18,6 @@ SCAN_INTERVAL = timedelta(minutes=3)
 SESSION_WAIT = 90
 # Když se čas dat z jednotky tak dlouho nepohne, spojení se naváže znovu.
 STALE_AFTER = timedelta(minutes=15)
+# Kolik ppm znamená 10 V z čidla CO2. Běžná čidla mají 2000.
+CONF_CO2_RANGE = "co2_range"
+DEFAULT_CO2_RANGE = 2000

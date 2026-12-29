@@ -55,6 +55,15 @@
       },
       "unit_time": {
         "name": "Čas jednotky"
+      },
+      "co2": {
+        "name": "CO2"
+      },
+      "supply_flow": {
+        "name": "Přívod"
+      },
+      "extract_flow": {
+        "name": "Odtah"
       }
     },
     "select": {
@@ -71,6 +80,11 @@
       "power_target": {
         "name": "Nastavený výkon"
       }
+    },
+    "binary_sensor": {
+      "fault": {
+        "name": "Závada"
+      }
     }
   },
   "options": {
@@ -81,7 +95,8 @@
         "data": {
           "low": "Nízké",
           "standard": "Standardní",
-          "high": "Intenzivní"
+          "high": "Intenzivní",
+          "co2_range": "Rozsah čidla CO2 (kolik ppm znamená 10 V)"
         }
       }
     },

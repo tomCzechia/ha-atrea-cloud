@@ -55,6 +55,15 @@
       },
       "unit_time": {
         "name": "Unit time"
+      },
+      "co2": {
+        "name": "CO2"
+      },
+      "supply_flow": {
+        "name": "Supply"
+      },
+      "extract_flow": {
+        "name": "Extract"
       }
     },
     "select": {
@@ -71,6 +80,11 @@
       "power_target": {
         "name": "Target power"
       }
+    },
+    "binary_sensor": {
+      "fault": {
+        "name": "Fault"
+      }
     }
   },
   "options": {
@@ -81,7 +95,8 @@
         "data": {
           "low": "Low",
           "standard": "Standard",
-          "high": "High"
+          "high": "High",
+          "co2_range": "CO2 sensor range (ppm at 10 V)"
         }
       }
     },

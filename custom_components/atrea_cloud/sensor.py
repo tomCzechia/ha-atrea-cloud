@@ -13,7 +13,8 @@ from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import LayoutItem
+from .api import AtreaLayout, LayoutItem
+from .const import CONF_CO2_RANGE, DEFAULT_CO2_RANGE
 from .coordinator import AtreaConfigEntry, AtreaCoordinator
 from .entity import AtreaEntity
 
@@ -42,6 +43,33 @@ MODES = {
 }
 
 
+# Plynulé vstupy v milivoltech a registry, které říkají, jestli jsou zapnuté.
+ANALOG_INPUTS = {"IN1": ("I10203", "H10644"), "IN2": ("I10204", "H10651")}
+
+
+def _find_co2(layout: AtreaLayout, registers: dict[str, int]) -> str | None:
+    """Vstup, který montážník v jednotce pojmenoval CO2."""
+    # Při jiném zapojení (H11300) jsou ve stejných registrech teploty.
+    if registers.get("H11300") != 0:
+        return None
+    for name, (register, enabled) in ANALOG_INPUTS.items():
+        label = layout.texts.get(name, "").upper().replace("₂", "2")
+        if "CO2" in label and register in registers and registers.get(enabled):
+            return register
+    return None
+
+
+def _find_flows(registers: dict[str, int]) -> dict[str, str]:
+    """Změřený průtok přívodu a odtahu, prohození určuje H10501."""
+    if registers.get("H10510") != 0 or not {"I12402", "I12452"} <= set(registers):
+        return {}
+    if registers.get("H10501") == 1:
+        return {"supply_flow": "I12402", "extract_flow": "I12452"}
+    if registers.get("H10501") == 2:
+        return {"supply_flow": "I12452", "extract_flow": "I12402"}
+    return {}
+
+
 def _is_plain(item: LayoutItem) -> bool:
     """Zobrazení závislé na jiných registrech neodhadujeme."""
     return set(re.findall(r"[A-Z]\d{5}", item.display)) <= {item.register}
@@ -64,6 +92,10 @@ async def async_setup_entry(
         entities.append(AtreaPower(coordinator, item))
     if (item := layout.find("$currentMode")) and item.register in registers:
         entities.append(AtreaMode(coordinator, item))
+    if register := _find_co2(layout, registers):
+        entities.append(AtreaCO2(coordinator, register))
+    for key, register in _find_flows(registers).items():
+        entities.append(AtreaFlow(coordinator, key, register))
     async_add_entities(entities)
 
 
@@ -104,6 +136,45 @@ class AtreaPower(AtreaEntity, SensorEntity):
     def native_value(self) -> int | None:
         """Hodnota."""
         return self.coordinator.data.registers.get(self._register)
+
+
+class AtreaCO2(AtreaEntity, SensorEntity):
+    """Čidlo CO2 zapojené do jednotky, 0 až 10 V."""
+
+    _attr_device_class = SensorDeviceClass.CO2
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = "ppm"
+
+    def __init__(self, coordinator, register: str) -> None:
+        super().__init__(coordinator, "co2")
+        self._register = register
+        self._range = coordinator.config_entry.options.get(
+            CONF_CO2_RANGE, DEFAULT_CO2_RANGE
+        )
+
+    @property
+    def native_value(self) -> int | None:
+        """Nula voltů znamená odpojené čidlo, ne čistý vzduch."""
+        raw = self.coordinator.data.registers.get(self._register)
+        return round(raw * self._range / 10000) if raw else None
+
+
+class AtreaFlow(AtreaEntity, SensorEntity):
+    """Změřený průtok v setinách procenta."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_suggested_display_precision = 0
+
+    def __init__(self, coordinator, key: str, register: str) -> None:
+        super().__init__(coordinator, key)
+        self._register = register
+
+    @property
+    def native_value(self) -> float | None:
+        """Hodnota."""
+        raw = self.coordinator.data.registers.get(self._register)
+        return None if raw is None else raw / 100
 
 
 class AtreaMode(AtreaEntity, SensorEntity):

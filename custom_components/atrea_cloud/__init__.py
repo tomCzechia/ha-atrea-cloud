@@ -11,7 +11,12 @@ from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from .api import AtreaClient
 from .coordinator import AtreaConfigEntry, AtreaCoordinator
 
-PLATFORMS = [Platform.NUMBER, Platform.SELECT, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.NUMBER,
+    Platform.SELECT,
+    Platform.SENSOR,
+]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AtreaConfigEntry) -> bool:

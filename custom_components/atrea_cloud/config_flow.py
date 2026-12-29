@@ -29,7 +29,8 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import AtreaAuthError, AtreaClient, AtreaError, AtreaUnit
-from .const import CONF_UNIT, DOMAIN, MIN_POWER, PRESETS
+from .const import CONF_CO2_RANGE, CONF_UNIT, DEFAULT_CO2_RANGE, DOMAIN, MIN_POWER
+from .const import PRESETS
 
 PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
@@ -152,10 +153,10 @@ class AtreaOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Tři výkony, každý jiný."""
+        """Tři výkony, každý jiný, a rozsah čidla CO2."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            values = {key: int(user_input[key]) for key in PRESETS}
+            values = {key: int(user_input[key]) for key in (*PRESETS, CONF_CO2_RANGE)}
             if values["low"] < values["standard"] < values["high"]:
                 return self.async_create_entry(data=values)
             errors["base"] = "order"
@@ -164,11 +165,25 @@ class AtreaOptionsFlow(OptionsFlowWithReload):
                 min=MIN_POWER, max=100, step=1, unit_of_measurement="%"
             )
         )
-        current = user_input or {**PRESETS, **self.config_entry.options}
+        co2_range = NumberSelector(
+            NumberSelectorConfig(
+                min=1000, max=10000, step=500, unit_of_measurement="ppm"
+            )
+        )
+        current = user_input or {
+            **PRESETS,
+            CONF_CO2_RANGE: DEFAULT_CO2_RANGE,
+            **self.config_entry.options,
+        }
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
-                {vol.Required(k, default=current[k]): power for k in PRESETS}
+                {
+                    **{vol.Required(k, default=current[k]): power for k in PRESETS},
+                    vol.Required(
+                        CONF_CO2_RANGE, default=current[CONF_CO2_RANGE]
+                    ): co2_range,
+                }
             ),
             errors=errors,
         )

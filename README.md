@@ -5,6 +5,8 @@ Neoficiální rozšíření, které čte stav a přepíná výkon větrací jedn
 
 - Přepíná jen výkon větrání (nízké, standardní, intenzivní nebo procenta).
   Vytápění, servisní parametry ani týdenní program nemění.
+- Ukazuje CO2 z čidla zapojeného do jednotky, změřený přívod a odtah a závady.
+  Rozsah čidla (běžně 2000 ppm při 10 V) jde změnit v nastavení integrace.
 - Přihlašuje se stejným účtem jako portál Atrea. Heslo zůstává v Home Assistantu.
 - Není to produkt firmy ATREA. Změna portálu může rozšíření rozbít.
 
