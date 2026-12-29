@@ -14,8 +14,8 @@ from homeassistant.util import dt as dt_util
 
 from .api import AtreaAuthError, AtreaClient, AtreaData, AtreaError, AtreaLayout
 from .api import AtreaSessionError, PowerControl, find_power_control
-from .const import CONF_UNIT, CONFIRM_POLL, CONFIRM_WAIT, DOMAIN, MIN_POWER
-from .const import SCAN_INTERVAL, STALE_AFTER
+from .const import CONF_UNIT, CONFIRM_POLL, CONFIRM_WAIT, DOMAIN, FAST_FOR
+from .const import FAST_INTERVAL, MIN_POWER, MODE_REGISTER, SCAN_INTERVAL, STALE_AFTER
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -43,6 +43,12 @@ class AtreaCoordinator(DataUpdateCoordinator[AtreaData]):
         self._lock = asyncio.Lock()
         self._stamp: str | None = None
         self._moved: datetime | None = None
+        self._fast_until: datetime | None = None
+
+    def _read_faster(self) -> None:
+        """Chvíli číst častěji, než se jednotka po změně ustálí."""
+        self._fast_until = dt_util.utcnow() + FAST_FOR
+        self.update_interval = FAST_INTERVAL
 
     async def _read(self) -> AtreaData:
         if not self.client.has_session:
@@ -73,6 +79,7 @@ class AtreaCoordinator(DataUpdateCoordinator[AtreaData]):
                 if data.registers[control.schedule] == 1:
                     values[control.schedule] = 2
                 await self.client.async_write(self.ident, values)
+                self._read_faster()
                 for _ in range(CONFIRM_WAIT // CONFIRM_POLL):
                     await asyncio.sleep(CONFIRM_POLL)
                     data = await self.client.async_data(self.ident)
@@ -95,6 +102,9 @@ class AtreaCoordinator(DataUpdateCoordinator[AtreaData]):
             return await self._read()
 
     async def _async_update_data(self) -> AtreaData:
+        if self._fast_until is not None and dt_util.utcnow() >= self._fast_until:
+            self._fast_until = None
+            self.update_interval = SCAN_INTERVAL
         try:
             async with self._lock:
                 data = await self._read_fresh()
@@ -105,6 +115,10 @@ class AtreaCoordinator(DataUpdateCoordinator[AtreaData]):
             raise UpdateFailed(str(err)) from err
 
         now = dt_util.utcnow()
+        if self.data is not None and data.registers.get(
+            MODE_REGISTER
+        ) != self.data.registers.get(MODE_REGISTER):
+            self._read_faster()
         if data.timestamp != self._stamp or self._moved is None:
             self._stamp, self._moved = data.timestamp, now
         elif now - self._moved > STALE_AFTER:

@@ -14,6 +14,11 @@ MIN_POWER = 12
 CONFIRM_WAIT = 40
 CONFIRM_POLL = 4
 SCAN_INTERVAL = timedelta(minutes=3)
+# Po změně výkonu nebo režimu se chvíli čte častěji, ať čísla nezaostávají.
+FAST_INTERVAL = timedelta(minutes=1)
+FAST_FOR = timedelta(minutes=10)
+# Registr, který říká, kdo právě určuje výkon.
+MODE_REGISTER = "H10712"
 # Jak dlouho čekat, než portál naváže spojení s jednotkou.
 SESSION_WAIT = 90
 # Když se čas dat z jednotky tak dlouho nepohne, spojení se naváže znovu.
